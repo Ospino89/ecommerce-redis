@@ -1,21 +1,31 @@
-const Redis = require('ioredis');
+// src/config/redis.js
+const redis = require('redis');
 
-const client = new Redis({
-    host: process.env.REDIS_HOST || 'localhost',
-    port: Number(process.env.REDIS_PORT) || 6379,
-    password: process.env.REDIS_PASSWORD || undefined,
-    // Retry strategy: exponential backoff up to 3 attempts
-    retryStrategy: (times) => {
-        if (times > 3) {
-            console.error('[Redis] Max reconnection attempts reached');
-            return null; // Stop retrying
-        }
-        return Math.min(times * 200, 2000);
-    },
-    lazyConnect: false,
+// Configuración del cliente usando variables de entorno o valores por defecto
+const client = redis.createClient({
+    url: `redis://${process.env.REDIS_HOST || 'localhost'}:${process.env.REDIS_PORT || 6379}`
 });
 
-client.on('connect', () => console.log('[Redis] Connected successfully'));
-client.on('error', (err) => console.error('[Redis] Connection error:', err.message));
+// Manejo de errores de conexión
+client.on('error', (err) => {
+    console.error('❌ Error de conexión a Redis:', err);
+});
+
+client.on('connect', () => {
+    console.log('✅ Conectando a Redis...');
+});
+
+client.on('ready', () => {
+    console.log('🚀 Redis está listo y conectado.');
+});
+
+// Función asíncrona para conectar al iniciar
+(async () => {
+    try {
+        await client.connect();
+    } catch (error) {
+        console.error('Fallo al conectar a Redis:', error);
+    }
+})();
 
 module.exports = client;
