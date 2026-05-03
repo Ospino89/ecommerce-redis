@@ -1,23 +1,71 @@
 const productService = require('../services/product.service');
 
-/**
- * GET /products
- * Returns all products. Response includes the data source (redis | postgresql).
- */
 const getProducts = async (req, res, next) => {
     try {
         const result = await productService.getAllProducts();
-
-        return res.status(200).json({
-            success: true,
-            source: result.source,       // Useful for debugging / Postman testing
-            count: result.data.length,
-            data: result.data,
-        });
-    } catch (error) {
-        // Delegate to the centralized error middleware
-        next(error);
-    }
+        return res.status(200).json({ success: true, source: result.source, time: result.time, count: result.data.length, data: result.data });
+    } catch (err) { next(err); }
 };
 
-module.exports = { getProducts };
+const getProductById = async (req, res, next) => {
+    try {
+        const id = Number(req.params.id);
+        if (!Number.isInteger(id) || id < 1)
+            return res.status(400).json({ success: false, message: 'Invalid id' });
+        const result = await productService.getProductById(id);
+        if (!result)
+            return res.status(404).json({ success: false, message: 'Product not found' });
+        return res.status(200).json({ success: true, source: result.source, data: result.data });
+    } catch (err) { next(err); }
+};
+
+const getProductsByCategory = async (req, res, next) => {
+    try {
+        const categoryId = Number(req.params.categoryId);
+        if (!Number.isInteger(categoryId) || categoryId < 1)
+            return res.status(400).json({ success: false, message: 'Invalid categoryId' });
+        const result = await productService.getProductsByCategory(categoryId);
+        return res.status(200).json({ success: true, source: result.source, time: result.time, count: result.data.length, data: result.data });
+    } catch (err) { next(err); }
+};
+
+const createProduct = async (req, res, next) => {
+    try {
+        const { name, description, price, stock, category_id } = req.body;
+        if (!name || price === undefined)
+            return res.status(400).json({ success: false, message: 'Fields "name" and "price" are required' });
+        if (isNaN(Number(price)) || Number(price) < 0)
+            return res.status(400).json({ success: false, message: '"price" must be a non-negative number' });
+        const product = await productService.createProduct({ name, description, price, stock, category_id });
+        return res.status(201).json({ success: true, data: product });
+    } catch (err) { next(err); }
+};
+
+const updateProduct = async (req, res, next) => {
+    try {
+        const id = Number(req.params.id);
+        if (!Number.isInteger(id) || id < 1)
+            return res.status(400).json({ success: false, message: 'Invalid id' });
+        const { name, description, price, stock, category_id } = req.body;
+        if (price !== undefined && (isNaN(Number(price)) || Number(price) < 0))
+            return res.status(400).json({ success: false, message: '"price" must be a non-negative number' });
+        const product = await productService.updateProduct(id, { name, description, price, stock, category_id });
+        if (!product)
+            return res.status(404).json({ success: false, message: 'Product not found' });
+        return res.status(200).json({ success: true, data: product });
+    } catch (err) { next(err); }
+};
+
+const deleteProduct = async (req, res, next) => {
+    try {
+        const id = Number(req.params.id);
+        if (!Number.isInteger(id) || id < 1)
+            return res.status(400).json({ success: false, message: 'Invalid id' });
+        const product = await productService.deleteProduct(id);
+        if (!product)
+            return res.status(404).json({ success: false, message: 'Product not found' });
+        return res.status(200).json({ success: true, message: 'Product deleted successfully', data: product });
+    } catch (err) { next(err); }
+};
+
+module.exports = { getProducts, getProductById, getProductsByCategory, createProduct, updateProduct, deleteProduct };
