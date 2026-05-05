@@ -18,4 +18,3 @@ router.put('/:id', updateProduct);         // PUT    /products/:id
 router.delete('/:id', deleteProduct);         // DELETE /products/:id
 
 module.exports = router;
-
