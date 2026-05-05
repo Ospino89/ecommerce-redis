@@ -1,5 +1,15 @@
 const productService = require('../services/product.service');
 
+const isValidHttpUrl = (value) => {
+    if (value === undefined || value === null || value === '') return true;
+    try {
+        const parsed = new URL(value);
+        return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    } catch {
+        return false;
+    }
+};
+
 const getProducts = async (req, res, next) => {
     try {
         const result = await productService.getAllProducts();
@@ -31,12 +41,14 @@ const getProductsByCategory = async (req, res, next) => {
 
 const createProduct = async (req, res, next) => {
     try {
-        const { name, description, price, stock, category_id } = req.body;
+        const { name, description, image_url, price, stock, category_id } = req.body;
         if (!name || price === undefined)
             return res.status(400).json({ success: false, message: 'Fields "name" and "price" are required' });
         if (isNaN(Number(price)) || Number(price) < 0)
             return res.status(400).json({ success: false, message: '"price" must be a non-negative number' });
-        const product = await productService.createProduct({ name, description, price, stock, category_id });
+        if (!isValidHttpUrl(image_url))
+            return res.status(400).json({ success: false, message: '"image_url" must be a valid http/https URL' });
+        const product = await productService.createProduct({ name, description, image_url, price, stock, category_id });
         return res.status(201).json({ success: true, data: product });
     } catch (err) { next(err); }
 };
@@ -46,10 +58,12 @@ const updateProduct = async (req, res, next) => {
         const id = Number(req.params.id);
         if (!Number.isInteger(id) || id < 1)
             return res.status(400).json({ success: false, message: 'Invalid id' });
-        const { name, description, price, stock, category_id } = req.body;
+        const { name, description, image_url, price, stock, category_id } = req.body;
         if (price !== undefined && (isNaN(Number(price)) || Number(price) < 0))
             return res.status(400).json({ success: false, message: '"price" must be a non-negative number' });
-        const product = await productService.updateProduct(id, { name, description, price, stock, category_id });
+        if (!isValidHttpUrl(image_url))
+            return res.status(400).json({ success: false, message: '"image_url" must be a valid http/https URL' });
+        const product = await productService.updateProduct(id, { name, description, image_url, price, stock, category_id });
         if (!product)
             return res.status(404).json({ success: false, message: 'Product not found' });
         return res.status(200).json({ success: true, data: product });

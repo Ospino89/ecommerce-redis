@@ -84,11 +84,11 @@ const getProductsByCategory = async (categoryId) => {
     return { source: 'postgresql', data: rows, time: durationpg };
 };
 
-const createProduct = async ({ name, description, price, stock, category_id }) => {
+const createProduct = async ({ name, description, image_url, price, stock, category_id }) => {
     const { rows } = await pool.query(
-        `INSERT INTO products (name, description, price, stock, category_id)
-         VALUES ($1, $2, $3, $4, $5) RETURNING *`,
-        [name, description ?? null, price, stock ?? 0, category_id ?? null]
+        `INSERT INTO products (name, description, image_url, price, stock, category_id)
+         VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+        [name, description ?? null, image_url ?? null, price, stock ?? 0, category_id ?? null]
     );
     const keys = [CACHE_KEYS.ALL_PRODUCTS];
     if (category_id) keys.push(CACHE_KEYS.PRODUCTS_BY_CAT(category_id));
@@ -97,11 +97,12 @@ const createProduct = async ({ name, description, price, stock, category_id }) =
     return rows[0];
 };
 
-const updateProduct = async (id, { name, description, price, stock, category_id }) => {
+const updateProduct = async (id, { name, description, image_url, price, stock, category_id }) => {
     const fields = [], values = [];
     let counter = 1;
     if (name !== undefined) { fields.push(`name = $${counter++}`); values.push(name); }
     if (description !== undefined) { fields.push(`description = $${counter++}`); values.push(description); }
+    if (image_url !== undefined) { fields.push(`image_url = $${counter++}`); values.push(image_url); }
     if (price !== undefined) { fields.push(`price = $${counter++}`); values.push(price); }
     if (stock !== undefined) { fields.push(`stock = $${counter++}`); values.push(stock); }
     if (category_id !== undefined) { fields.push(`category_id = $${counter++}`); values.push(category_id); }
