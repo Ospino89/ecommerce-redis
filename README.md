@@ -42,7 +42,7 @@ ecommerce-simple/
 │   │   └── utils/
 │   │       └── cacheKeys.js
 │   ├── public/                  ← Static frontend served by Express
-│   ├── init.sql                 ← DB schema + seed data 
+│   ├── init.sql                 ← DB schema + seed data
 │   ├── .dockerignore
 │   ├── Dockerfile
 │   ├── docker-compose.yml
@@ -223,7 +223,7 @@ DB_HOST=localhost
 DB_PORT=5432
 DB_NAME=store_db
 DB_USER=postgres
-DB_PASSWORD=your_password
+DB_PASSWORD=OsPino
 
 REDIS_HOST=localhost
 REDIS_PORT=6379
@@ -300,3 +300,4 @@ exit
 ```
 
 ---
+
