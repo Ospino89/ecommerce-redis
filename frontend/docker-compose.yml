@@ -1,0 +1,14 @@
+version: '3.8'
+
+services:
+  fast-store-client:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # Cambia esta URL por la IP/dominio donde corre el backend
+        VITE_API_URL: http://localhost:3000
+    container_name: fast_store_client
+    restart: always
+    ports:
+      - "80:80"
