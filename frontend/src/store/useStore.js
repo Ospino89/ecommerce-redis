@@ -2,6 +2,21 @@ import { create } from 'zustand'
 import { api } from '../api/index'
 import { MOCK_PRODUCTS, MOCK_CATEGORIES } from '../data/categoryConfig'
 
+const deriveCategoriesFromProducts = (products = []) => {
+    const byId = new Map()
+    for (const p of products) {
+        if (!p?.category_id || !p?.category_name) continue
+        if (!byId.has(p.category_id)) {
+            byId.set(p.category_id, {
+                id: p.category_id,
+                name: p.category_name,
+                description: '',
+            })
+        }
+    }
+    return Array.from(byId.values())
+}
+
 const useStore = create((set, get) => ({
     // ── STATE ──────────────────────────────────────
     products: [],
@@ -26,7 +41,13 @@ const useStore = create((set, get) => ({
         set({ loading: true, error: null })
         const data = await api.getProducts()
         if (data?.success) {
-            set({ products: data.data, source: data.source, responseTime: data.responseTime })
+            const nextState = { products: data.data, source: data.source, responseTime: data.responseTime }
+            // If categories are still empty, keep them consistent with API products.
+            if (!get().categories.length) {
+                const derived = deriveCategoriesFromProducts(data.data)
+                if (derived.length) nextState.categories = derived
+            }
+            set(nextState)
         } else {
             set({ products: MOCK_PRODUCTS, source: 'mock', responseTime: 0 })
         }
@@ -36,7 +57,10 @@ const useStore = create((set, get) => ({
     fetchCategories: async () => {
         const data = await api.getCategories()
         if (data?.success) set({ categories: data.data })
-        else set({ categories: MOCK_CATEGORIES })
+        else {
+            const derived = deriveCategoriesFromProducts(get().products)
+            set({ categories: derived.length ? derived : MOCK_CATEGORIES })
+        }
     },
 
     fetchByCategory: async (category) => {
